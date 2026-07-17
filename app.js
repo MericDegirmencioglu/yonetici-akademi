@@ -1,4 +1,4 @@
-/* Yönetici Akademi Çalışma Platformu — özet (TTS), 3 turlu quiz, akıl kartları */
+/* Yönetici Akademi Çalışma Platformu — özet + kısa özet (TTS), 3 turlu quiz, akıl kartları */
 (function () {
   'use strict';
 
@@ -25,44 +25,30 @@
     });
   }
 
-  /* ── Sekmeler ─────────────────────────────────────────────── */
-  var tabs = document.querySelectorAll('.tab');
-  tabs.forEach(function (t) {
-    t.addEventListener('click', function () {
-      tabs.forEach(function (x) { x.classList.remove('active'); });
-      t.classList.add('active');
-      document.querySelectorAll('.tabpane').forEach(function (p) { p.classList.remove('active'); });
-      document.getElementById('tab-' + t.dataset.tab).classList.add('active');
-      if (t.dataset.tab !== 'ozet') TTS.stop();
-      window.scrollTo({ top: 0 });
-      document.body.classList.toggle('quiz-open', t.dataset.tab === 'quiz');
-      syncBottomBar();
-    });
-  });
-
   /* ── İçindekiler ──────────────────────────────────────────── */
-  (function buildToc() {
-    var sums = document.querySelectorAll('#summary > section');
+  function buildToc(rootId, secPrefix) {
+    var root = document.getElementById(rootId);
+    if (!root) return;
+    var sums = root.querySelectorAll(':scope > section');
     if (!sums.length) return;
     var toc = el('div', 'toc', '<h3>İçindekiler</h3>');
     var ol = el('ol');
     sums.forEach(function (s, i) {
       var h2 = s.querySelector('h2');
       if (!h2) return;
-      s.id = 'sec-' + i;
+      s.id = secPrefix + '-' + i;
       var pages = s.getAttribute('data-pages') || '';
       var title = h2.textContent.replace(/\(s\.[^)]*\)/, '').trim();
       var li = el('li');
-      li.innerHTML = '<a href="#sec-' + i + '">' + esc(title) + '</a> <span class="pg">(s. ' + esc(pages) + ')</span>';
+      li.innerHTML = '<a href="#' + secPrefix + '-' + i + '">' + esc(title) + '</a> <span class="pg">(s. ' + esc(pages) + ')</span>';
       ol.appendChild(li);
     });
     toc.appendChild(ol);
-    var summary = document.getElementById('summary');
-    summary.insertBefore(toc, summary.firstChild);
-  })();
+    root.insertBefore(toc, root.firstChild);
+  }
 
-  /* ── Sesli okuma (TTS) ────────────────────────────────────── */
-  var TTS = (function () {
+  /* ── Sesli okuma (TTS) — her özet sekmesi için ayrı örnek ── */
+  function createTTS(rootId, prefix) {
     var synth = window.speechSynthesis;
     var blocks = [];
     var idx = -1;
@@ -74,7 +60,7 @@
 
     function collectBlocks() {
       blocks = [];
-      var root = document.getElementById('summary');
+      var root = document.getElementById(rootId);
       if (!root) return;
       var nodes = root.querySelectorAll('h2, h3, h4, p, li, tr');
       nodes.forEach(function (n) {
@@ -102,7 +88,7 @@
     }
 
     function populateVoices() {
-      var sel = document.getElementById('tts-voice');
+      var sel = document.getElementById(prefix + '-voice');
       if (!sel) return;
       var vs = trVoices();
       sel.innerHTML = '';
@@ -139,8 +125,8 @@
     }
 
     function play(fromIdx) {
-      if (!('speechSynthesis' in window)) { alert('Tarayıcınız sesli okumayı desteklemiyor.'); return; }
-      stop(true);
+      if (!synth) { alert('Tarayıcınız sesli okumayı desteklemiyor.'); return; }
+      stopAllTTS();
       if (!blocks.length) collectBlocks();
       playing = true; paused = false;
       speakFrom(typeof fromIdx === 'number' ? fromIdx : 0);
@@ -173,13 +159,13 @@
     }
 
     function init() {
-      statusEl = document.getElementById('tts-status');
-      btnPlay = document.getElementById('tts-play');
-      btnPause = document.getElementById('tts-pause');
-      btnStop = document.getElementById('tts-stop');
+      statusEl = document.getElementById(prefix + '-status');
+      btnPlay = document.getElementById(prefix + '-play');
+      btnPause = document.getElementById(prefix + '-pause');
+      btnStop = document.getElementById(prefix + '-stop');
       if (!btnPlay) return;
       if (!synth) {
-        var bar = document.querySelector('.tts-bar');
+        var bar = btnPlay.closest('.tts-bar');
         if (bar) bar.style.display = 'none';
         return;
       }
@@ -187,11 +173,11 @@
       btnPlay.addEventListener('click', function () { play(0); });
       btnPause.addEventListener('click', pause);
       btnStop.addEventListener('click', function () { stop(); });
-      document.getElementById('tts-rate').addEventListener('change', function (e) {
+      document.getElementById(prefix + '-rate').addEventListener('change', function (e) {
         rate = parseFloat(e.target.value);
         if (playing && !paused) { var i = idx; synth.cancel(); speakFrom(i); }
       });
-      document.getElementById('tts-voice').addEventListener('change', function (e) {
+      document.getElementById(prefix + '-voice').addEventListener('change', function (e) {
         var vs = trVoices();
         voice = vs[parseInt(e.target.value, 10)] || null;
         if (playing && !paused) { var i = idx; synth.cancel(); speakFrom(i); }
@@ -200,7 +186,7 @@
       if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = populateVoices;
 
       // Başlıklara "buradan oku" düğmesi
-      document.querySelectorAll('#summary h2, #summary h3').forEach(function (h) {
+      document.querySelectorAll('#' + rootId + ' h2, #' + rootId + ' h3').forEach(function (h) {
         if (h.closest('.toc')) return;
         var b = el('button', 'sec-play', '▶');
         b.title = 'Buradan sesli oku';
@@ -214,10 +200,31 @@
         h.appendChild(b);
       });
       updateUI();
-      window.addEventListener('beforeunload', function () { synth.cancel(); });
+      window.addEventListener('beforeunload', function () { if (synth) synth.cancel(); });
     }
     return { init: init, stop: stop };
-  })();
+  }
+
+  var ttsInstances = [];
+  function stopAllTTS() {
+    ttsInstances.forEach(function (t) { try { t.stop(); } catch (e) {} });
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  }
+
+  /* ── Sekmeler ─────────────────────────────────────────────── */
+  var tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      tabs.forEach(function (x) { x.classList.remove('active'); });
+      t.classList.add('active');
+      document.querySelectorAll('.tabpane').forEach(function (p) { p.classList.remove('active'); });
+      document.getElementById('tab-' + t.dataset.tab).classList.add('active');
+      stopAllTTS();
+      window.scrollTo({ top: 0 });
+      document.body.classList.toggle('quiz-open', t.dataset.tab === 'quiz');
+      syncBottomBar();
+    });
+  });
 
   /* ── Quiz ─────────────────────────────────────────────────── */
   var quizState = null;
@@ -560,7 +567,15 @@
   /* ── Başlat ───────────────────────────────────────────────── */
   document.addEventListener('DOMContentLoaded', function () {
     quizState = loadState();
-    try { TTS.init(); } catch (e) { console.error('TTS init hatası:', e); }
+    buildToc('summary', 'sec');
+    buildToc('summary-short', 'ksec');
+    try {
+      var t1 = createTTS('summary', 'tts');
+      var t2 = createTTS('summary-short', 'tts2');
+      ttsInstances.push(t1, t2);
+      t1.init();
+      t2.init();
+    } catch (e) { console.error('TTS init hatası:', e); }
     renderQuiz();
     renderCardsApp();
   });
