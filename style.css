@@ -46,11 +46,12 @@ button { font-family: inherit; cursor: pointer; }
 }
 .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
 .brand span { font-size: 12px; color: var(--text-3); display: block; margin-top: 1px; }
-.tabs { display: flex; gap: 6px; }
+.tabs { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.tabs::-webkit-scrollbar { display: none; }
 .tab {
   background: transparent; border: 1px solid transparent; color: var(--text-2);
   padding: 8px 14px; border-radius: 10px; font-size: 14px; font-weight: 500;
-  transition: all .15s;
+  transition: all .15s; white-space: nowrap; flex: 0 0 auto;
 }
 .tab:hover { color: var(--text); background: var(--panel); }
 .tab.active { background: var(--panel-2); color: var(--text); border-color: var(--border); }
@@ -281,6 +282,7 @@ footer {
   main { padding: 18px 14px 110px; }
   .topbar { padding: 0 12px; }
   .tab { padding: 7px 10px; font-size: 13px; }
+  .tabs { gap: 4px; width: 100%; }
   .tts-bar { top: 106px; }
   .summary-doc h2 { font-size: 21px; }
   .result-score .big-num { font-size: 36px; }

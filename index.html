@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yönetici Akademi — Sınav Çalışma Platformu</title>
-<meta name="description" content="MEB Eğitim Kurumları Yönetici Yetiştirme Programı: sınava yönelik geniş özet, 100 soruluk quiz ve 200 akıl kartı.">
+<meta name="description" content="MEB Eğitim Kurumları Yönetici Yetiştirme Programı: sınava yönelik geniş özet, biri zor biri orta seviye iki adet 100 soruluk quiz ve 200 akıl kartı.">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
 </head>
@@ -18,7 +18,8 @@
     <nav class="tabs">
       <button data-tab="ozet" class="tab active">Özet</button>
       <button data-tab="kisa" class="tab">Kısa Özet</button>
-      <button data-tab="quiz" class="tab">Quiz <span class="badge">100</span></button>
+      <button data-tab="quiz" class="tab">Quiz 1 <span class="badge">100</span></button>
+      <button data-tab="quiz2" class="tab">Quiz 2 <span class="badge">100</span></button>
       <button data-tab="kartlar" class="tab">Akıl Kartları <span class="badge">200</span></button>
     </nav>
   </div>
@@ -5928,6 +5929,10 @@
     <div id="quiz-app"></div>
   </section>
 
+  <section id="tab-quiz2" class="tabpane">
+    <div id="quiz2-app"></div>
+  </section>
+
   <section id="tab-kartlar" class="tabpane">
     <div id="cards-app"></div>
   </section>
@@ -5943,12 +5948,23 @@
   </div>
 </div>
 
+<div class="quiz-bottom" id="quiz2-bottom" style="display:none">
+  <div class="quiz-bottom-inner">
+    <div class="qprogress">
+      <span id="q2prog-text"></span>
+      <div class="qbar"><i id="q2bar-fill" style="width:0%"></i></div>
+    </div>
+    <button class="btn primary" id="q2bottom-finish">Bitir</button>
+  </div>
+</div>
+
 <footer>
   Kaynak: Millî Eğitim Akademisi — “Eğitim Kurumları Yönetici Yetiştirme Programı Ders Notları” (20 bölüm, 278 sayfa).<br>
   Özet, sorular ve kartlardaki tüm sayfa atıfları (s. X) kaynak dokümanın PDF sayfa numarasına işaret eder.
 </footer>
 
 <script src="data.js"></script>
+<script src="data2.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
